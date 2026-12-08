@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-absolute: #030303;
+    --bg-obsidian: #0a0a0c;
+    --bg-graphite: #1c1c21;
+    --chrome-silver: #c4c8d0;
+    --chrome-platinum: #e5e7eb;
+    --chrome-white: #ffffff;
+    --accent-plum: #291b38;
+    --accent-violet: #9b7bdf;
+    --accent-ice: #bdd9f2;
+    --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-inter: "Inter", "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html {
+    background-color: #030303;
+    color: #e5e7eb;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #030303;
+    color: #e5e7eb;
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-inter {
+    font-family: var(--font-inter);
+  }
+
+  .font-mono-label {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #9b7bdf;
+    outline-offset: 3px;
+  }
+}
+
+/* Fluid editorial scale */
+.type-hero-display {
+  font-size: clamp(2.85rem, 6.2vw, 5.4rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+}
+
+.type-section-heading {
+  font-size: clamp(1.85rem, 3.8vw, 3.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+/* Custom Liquid Chrome animations */
+@keyframes chrome-shimmer {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -80% 50%;
+  }
+}
+
+@keyframes star-border-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes logoloop-scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.06);
+    opacity: 0.5;
+  }
+}
+
+@keyframes hyperspeed-streak {
+  0% {
+    transform: scaleY(0.8) translateY(15%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: scaleY(2.2) translateY(-120%);
+    opacity: 0;
+  }
+}
+
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-counter-spin {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes silk-wave {
+  0%,
+  100% {
+    transform: translate3d(-3%, 0, 0) skewY(-1deg);
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) skewY(1deg);
+  }
+}
+
+.chrome-shiny-text {
+  background: linear-gradient(
+    110deg,
+    #8e94a0 0%,
+    #c4c8d0 28%,
+    #ffffff 50%,
+    #bdd9f2 62%,
+    #9ca3af 85%,
+    #8e94a0 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: chrome-shimmer 5.5s linear infinite;
+}
+
+.chrome-gradient-text {
+  background: linear-gradient(135deg, #ffffff 0%, #c4c8d0 45%, #bdd9f2 78%, #9b7bdf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.noise-overlay {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chrome-shiny-text,
+  .animate-aurora,
+  .animate-silk,
+  .animate-orbit {
+    animation: none !important;
+    background-position: 50% 50%;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+
+body[data-reduced-motion="true"] .chrome-shiny-text,
+body[data-reduced-motion="true"] .animate-aurora,
+body[data-reduced-motion="true"] .animate-silk,
+body[data-reduced-motion="true"] .animate-orbit {
+  animation: none !important;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #030303;
+}
+::-webkit-scrollbar-thumb {
+  background: #2b2b33;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9b7bdf;
+}
