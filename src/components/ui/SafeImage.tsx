@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, ImageOff } from 'lucide-react';
+import { isPdfAssetPath, resolveSafeThumbnailSrc } from '../../data/documentsManifest';
 
 interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   src: string;
@@ -24,8 +25,9 @@ function scheduleAssetLayoutNotify() {
 
 /**
  * SafeImage — Resilient root-relative image loader for static & Vercel deployments.
- * Automatically retries optional fallbackSrc (e.g. .webp -> .jpeg), notifies scroll
- * choreography on decode, and renders an intentional fallback panel if unavailable.
+ * Prevents PDF paths from reaching <img>, automatically retries optional fallbackSrc
+ * (e.g. .webp -> .jpg/.jpeg), notifies scroll choreography on decode, and renders
+ * an intentional fallback panel with direct PDF link if unavailable.
  */
 export const SafeImage: React.FC<SafeImageProps> = ({
   src,
@@ -40,15 +42,19 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   decoding = 'async',
   ...rest
 }) => {
-  const [currentSrc, setCurrentSrc] = useState(src);
-  const [triedFallback, setTriedFallback] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const initialSafeSrc = resolveSafeThumbnailSrc(src, fallbackSrc);
+  const [currentSrc, setCurrentSrc] = useState<string>(initialSafeSrc ?? '');
+  const [triedFallback, setTriedFallback] = useState(
+    Boolean(src && isPdfAssetPath(src) && fallbackSrc)
+  );
+  const [failed, setFailed] = useState(!initialSafeSrc);
 
   useEffect(() => {
-    setCurrentSrc(src);
-    setTriedFallback(false);
-    setFailed(false);
-  }, [src]);
+    const resolved = resolveSafeThumbnailSrc(src, fallbackSrc);
+    setCurrentSrc(resolved ?? '');
+    setTriedFallback(Boolean(src && isPdfAssetPath(src) && fallbackSrc));
+    setFailed(!resolved);
+  }, [src, fallbackSrc]);
 
   const handleLoad: React.ReactEventHandler<HTMLImageElement> = (e) => {
     scheduleAssetLayoutNotify();
@@ -56,7 +62,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   };
 
   const handleError: React.ReactEventHandler<HTMLImageElement> = (e) => {
-    if (fallbackSrc && !triedFallback && currentSrc !== fallbackSrc) {
+    if (
+      fallbackSrc &&
+      !isPdfAssetPath(fallbackSrc) &&
+      !triedFallback &&
+      currentSrc !== fallbackSrc
+    ) {
       setTriedFallback(true);
       setCurrentSrc(fallbackSrc);
       return;
@@ -65,7 +76,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     onError?.(e);
   };
 
-  if (failed) {
+  if (failed || !currentSrc) {
     return (
       <div
         role="img"
@@ -103,3 +114,4 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     />
   );
 };
+

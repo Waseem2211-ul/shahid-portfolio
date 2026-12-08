@@ -336,3 +336,68 @@ export function getAllCertificateCategories(): string[] {
   const categories = Array.from(new Set(CERTIFICATES_DATA.map((c) => c.category)));
   return ['All', ...categories];
 }
+
+export interface GalleryReadyCertificate extends CertificateItem {
+  resolvedThumbnail: string;
+}
+
+/**
+ * Guards CircularGallery and texture loaders so raw PDF URLs can never reach
+ * HTML <img> elements or WebGL textures.
+ */
+export function sanitizeGalleryCertificates(
+  items: CertificateItem[]
+): GalleryReadyCertificate[] {
+  return items
+    .map((cert) => {
+      const primaryOk =
+        cert.previewImage && !cert.previewImage.toLowerCase().endsWith('.pdf');
+      const fallbackOk =
+        cert.fallbackImage && !cert.fallbackImage.toLowerCase().endsWith('.pdf');
+      const resolvedThumbnail = primaryOk
+        ? cert.previewImage
+        : fallbackOk
+          ? cert.fallbackImage!
+          : '';
+      return {
+        ...cert,
+        resolvedThumbnail,
+      };
+    })
+    .filter((item) => item.resolvedThumbnail.length > 0);
+}
+
+export function validateDocumentManifestList(
+  entries: ReadonlyArray<{
+    id: string;
+    originalDocumentPath: string;
+    thumbnailPath: string;
+    thumbnailFallbackPath: string;
+    documentType: 'pdf' | 'image';
+  }>
+): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.id || seen.has(entry.id)) {
+      errors.push(`Duplicate or empty manifest id: ${entry.id}`);
+    }
+    seen.add(entry.id);
+    if (entry.thumbnailPath.toLowerCase().endsWith('.pdf')) {
+      errors.push(`Thumbnail path must be an image, got PDF: ${entry.thumbnailPath}`);
+    }
+    if (entry.thumbnailFallbackPath.toLowerCase().endsWith('.pdf')) {
+      errors.push(
+        `Fallback thumbnail path must be an image, got PDF: ${entry.thumbnailFallbackPath}`
+      );
+    }
+    if (
+      !entry.originalDocumentPath.startsWith('/assets/') ||
+      !entry.thumbnailPath.startsWith('/assets/')
+    ) {
+      errors.push(`Manifest entry ${entry.id} must use root-relative /assets/ paths`);
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+

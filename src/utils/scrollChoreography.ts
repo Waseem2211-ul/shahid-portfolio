@@ -61,7 +61,7 @@ export function useSectionChoreography(
         } else {
           gsap.fromTo(
             targets,
-            { y: yOffset, opacity: 0.85 },
+            { y: yOffset, opacity: 1 },
             {
               y: 0,
               opacity: 1,

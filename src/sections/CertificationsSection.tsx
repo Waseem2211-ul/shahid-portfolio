@@ -71,7 +71,7 @@ export const CertificationsSection: React.FC = () => {
         </div>
 
         {/* Mandatory CircularGallery Component */}
-        <div data-choreo-item>
+        <div>
           <CircularGallery
             items={filteredCertificates}
             onSelect={(cert) => setLightboxCert(cert)}

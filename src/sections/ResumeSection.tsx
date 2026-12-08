@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import {
   Download,
   ExternalLink,
   FileText,
+  Loader2,
   Maximize2,
   ZoomIn,
   ZoomOut,
@@ -15,6 +16,10 @@ import { DecryptedText } from '../components/animations/TypographyEffects';
 import { AnimatedMetallicPattern } from '../components/effects/ChromeAtmosphere';
 import { SafeImage } from '../components/ui/SafeImage';
 import { useSectionChoreography } from '../utils/scrollChoreography';
+
+const LazyPdfDocumentViewer = React.lazy(
+  () => import('../components/documents/PdfDocumentViewer')
+);
 
 export const ResumeSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -146,7 +151,7 @@ export const ResumeSection: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2">
-                {viewerMode === 'image' && (
+                {true && (
                   <>
                     <button
                       type="button"
@@ -190,6 +195,7 @@ export const ResumeSection: React.FC = () => {
                 <div className="mx-auto flex justify-center">
                   <SafeImage
                     src={ASSET_PATHS.resumePreviewP1}
+                    fallbackSrc={ASSET_PATHS.resumePreviewP1Fallback}
                     alt={`Resume of ${PROFILE_DATA.fullName}`}
                     fallbackHref={ASSET_PATHS.resumePdf}
                     fallbackLabel="Resume preview unavailable — open PDF below"
@@ -199,11 +205,22 @@ export const ResumeSection: React.FC = () => {
                   />
                 </div>
               ) : (
-                <iframe
-                  src={`${ASSET_PATHS.resumePdf}#toolbar=0`}
-                  title={`PDF Resume of ${PROFILE_DATA.fullName}`}
-                  className="h-full w-full rounded-lg border-0 bg-white"
-                />
+                <Suspense
+                  fallback={
+                    <div className="flex h-full flex-col items-center justify-center gap-3 text-xs text-[#C4C8D0]">
+                      <Loader2 className="h-5 w-5 animate-spin text-[#9B7BDF]" aria-hidden="true" />
+                      <span>Loading PDF.js Resume Viewer...</span>
+                    </div>
+                  }
+                >
+                  <LazyPdfDocumentViewer
+                    pdfUrl={ASSET_PATHS.resumePdf}
+                    title={`Resume of ${PROFILE_DATA.fullName}`}
+                    zoom={zoom}
+                    fallbackImage={ASSET_PATHS.resumePreviewP1}
+                    fallbackImageSecondary={ASSET_PATHS.resumePreviewP1Fallback}
+                  />
+                </Suspense>
               )}
             </div>
           </GlassSurface>

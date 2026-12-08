@@ -181,3 +181,39 @@ test('getEffectiveMotionState activates minimal motion for Recruiter mode or red
     false
   );
 });
+
+import { DOCUMENTS_MANIFEST, isPdfAssetPath, resolveSafeThumbnailSrc } from '../data/documentsManifest';
+import { sanitizeGalleryCertificates, validateDocumentManifestList } from './portfolioLogic';
+
+test('DOCUMENTS_MANIFEST entries contain valid root-relative non-PDF thumbnails and PDF paths', () => {
+  const result = validateDocumentManifestList(DOCUMENTS_MANIFEST);
+  assert.equal(result.valid, true, result.errors.join('; '));
+  assert.ok(DOCUMENTS_MANIFEST.length >= 13);
+});
+
+test('sanitizeGalleryCertificates prevents PDF paths from entering CircularGallery images', () => {
+  const mixed = [
+    ...CERTIFICATES_DATA.slice(0, 2),
+    {
+      ...CERTIFICATES_DATA[0],
+      id: 'broken-pdf-preview',
+      previewImage: '/assets/certificates/oci-ai-foundations.pdf',
+      fallbackImage: '/assets/certificates/thumbnails/oci-ai-foundations.jpg',
+    },
+    {
+      ...CERTIFICATES_DATA[0],
+      id: 'unrecoverable-pdf-only',
+      previewImage: '/assets/certificates/oci-ai-foundations.pdf',
+      fallbackImage: '/assets/certificates/oci-ai-foundations.pdf',
+    },
+  ];
+  const sanitized = sanitizeGalleryCertificates(mixed);
+  assert.equal(sanitized.length, 3);
+  assert.ok(sanitized.every((item) => !isPdfAssetPath(item.resolvedThumbnail)));
+  assert.equal(
+    resolveSafeThumbnailSrc('/assets/certificates/a.pdf', '/assets/certificates/thumbnails/a.jpg'),
+    '/assets/certificates/thumbnails/a.jpg'
+  );
+  assert.equal(resolveSafeThumbnailSrc('/assets/certificates/a.pdf'), null);
+});
+

@@ -1,122 +1,100 @@
-# Asset & Vercel Deployment Audit Report — SHAHID / CHROME
+# Certificate, Achievement & PDF.js Deployment Report — SHAHID / CHROME
 
-## 1. Root Cause of the Issue
+## 1. Actual Root Cause
 
-1. **Missing Vercel Routing & Explicit Vite Base Configuration**
-   - The repository had no `vercel.json` and no explicit `base: '/'` in `vite.config.ts`. Without an explicit asset-safe rewrite rule (`"/((?!assets/|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)" -> "/index.html"`) and `outputDirectory: "dist"`, static `/assets/*` requests on Vercel deployments are vulnerable to SPA HTML catch-all rewrites or non-root base misconfiguration.
-2. **Unisolated Private Originals & Duplicate PNGs in `public/`**
-   - Unedited uploaded originals under `public/assets/aistudio/` (~7.2 MB) and redundant uncompressed PNG/JPEG duplicates were sitting inside `public/`. Vite copies everything in `public/` verbatim into `dist/`, which risked exposing private raw files publicly and bloated the deployment bundle.
-3. **GSAP ScrollTrigger & Transformed Lazy-Loading Race on Production HTTPS**
-   - `src/utils/scrollChoreography.ts` animated section containers from `opacity: 0.15` using `toggleActions: 'play none none reverse'` without refreshing triggers after images finished decoding over remote HTTPS latency.
-   - CSS 3D `translate3d(...)` containers (such as the `CircularGallery` arc stage, Card Swap, and modal lightboxes) used `loading="lazy"`, which can stall image decoding in transformed layers when scrolling rapidly over remote CDNs.
-4. **No `onError` Asset Fallback Recovery**
-   - Standard `<img>` tags rendered directly without `onError` recovery, leaving `ASSET_PATHS.portraitFallback` unused and giving users no PDF fallback link if an image preview failed to decode.
+Comparing Mohammed Shahid A's working profile photograph against the Credentials and Distinctions sections identified four root causes:
 
-### Non-Image Audit Findings (Verified Clean)
-- **CSS Backgrounds (`src/index.css`):** Pure CSS gradients only (`radial-gradient(...)`); zero external `url(...)` assets.
-- **Three.js Textures & Reflections (`src/scenes/materials/chromeMaterials.ts`):** Uses procedural `CanvasTexture` and procedural `PMREMGenerator` studio lightboxes; zero external `.hdr`, `.mp4`, or `.glb` URLs.
-- **Favicon & UI Icons (`index.html`, `src/`):** Inline SVG data-URI favicon + `lucide-react` / `react-icons`; zero missing `/favicon.ico` references.
+1. **No Raster Fallback on Certificate & Achievement Thumbnails**
+   - `HeroSection.tsx` and `ReflectiveCard.tsx` passed both `.webp` (`shahid-portrait.webp`) and a guaranteed `.jpeg` fallback (`fallbackSrc={ASSET_PATHS.portraitFallback}`) to `SafeImage`.
+   - Certificates and achievements only supplied `.webp` files with no `.jpg` `fallbackSrc` and lived outside the standardized `public/assets/certificates/thumbnails/` and `public/assets/achievements/thumbnails/` structure.
+2. **GSAP ScrollTrigger & 3D Layer Compositing Interference**
+   - `CertificationsSection.tsx` wrapped `<CircularGallery>` inside `[data-choreo-item]` (`gsap.fromTo` transforms & `opacity < 1`), conflicting with the 3D `perspective(1100px)` card stage inside `CircularGallery.tsx`.
+   - `AchievementsSection.tsx` nested `TiltedCard` (`perspective(900px)`) and `GlareHover` around flex/aspect containers without explicit `min-height` or `width`/`height` attributes, risking collapsed or hidden image layers across remote HTTPS loads, alongside Grid View `loading="lazy"`.
+3. **No Embedded PDF.js Support or PDF-URL Gallery Guard**
+   - Lightbox and Resume PDF tabs lacked `pdfjs-dist` rendering, page navigation, and a bundled Vite production worker (`pdf.worker.min-*.mjs`), and gallery helpers did not explicitly filter out raw `.pdf` URLs from `<img>` / WebGL texture pipelines.
+4. **Separate Ad-Hoc Arrays Instead of Unified Document Manifest**
+   - Certifications, internship certificates, achievements, and resume documents were duplicated across arrays instead of flowing from one centralized typed `DocumentManifestEntry` manifest.
 
 ---
 
 ## 2. Files Corrected
 
-- **Deployment & Build Config**
-  - `/vercel.json` — Added Vite framework config, `outputDirectory: "dist"`, long-lived cache headers for `/assets/(.*)`, and asset-safe SPA rewrite excluding `/assets/*`, `robots.txt`, `sitemap.xml`, and `favicon.ico`.
-  - `/vite.config.ts` — Added explicit `base: '/'`.
-  - `/.gitignore` — Excluded `private_originals/` and `.playwright-cli/`.
-- **Asset Isolation**
-  - Moved raw uploads from `public/assets/aistudio/` -> `/private_originals/` (gitignored, excluded from `dist/`).
-  - Moved redundant unoptimized PNG duplicates -> `/private_originals/unoptimized_pngs/` (gitignored, excluded from `dist/`).
-- **Resilient Image Loading & Scroll Refresh**
-  - `/src/components/ui/SafeImage.tsx` — Added automatic `fallbackSrc` retry (`.webp` -> `.jpeg` on portraits), debounced `portfolio-asset-layout` events on load, and a clean fallback card with an `Open Document PDF` action (`fallbackHref`) if an image cannot load.
-  - `/src/utils/scrollChoreography.ts` — Adjusted initial section opacity to `0.85`, changed `toggleActions` to `'play none none none'`, and wired `portfolio-asset-layout` to `ScrollTrigger.refresh()`.
-- **Updated Image Consumers (`<SafeImage>`)**
-  - `/src/sections/HeroSection.tsx`
-  - `/src/components/react-bits/ReflectiveCard.tsx`
-  - `/src/components/recruiter/RecruiterModeView.tsx`
-  - `/src/components/documents/CertificateLightbox.tsx`
-  - `/src/components/react-bits/CircularGallery.tsx` (`loading="eager"` in CSS 3D arc cards)
-  - `/src/sections/InternshipsSection.tsx` (`loading="eager"` in Card Swap cards)
-  - `/src/sections/AchievementsSection.tsx` (`loading="eager"`)
-  - `/src/sections/ResumeSection.tsx` (`loading="eager"`)
+- **Centralized Manifest & Pure Validation Logic**
+  - `/src/data/documentsManifest.ts` — Created unified `DocumentManifestEntry` structure (`id`, `title`, `issuingOrganization`, `category`, `documentType`, `originalDocumentPath`, `thumbnailPath`, `thumbnailFallbackPath`, `issueDate`, `credentialCode`, `verificationUrl`) plus `isPdfAssetPath` and `resolveSafeThumbnailSrc`.
+  - `/src/data/portfolioData.ts` — Re-wired `ASSET_PATHS`, `CERTIFICATES_DATA`, `ACHIEVEMENTS_DATA`, and `INTERNSHIPS_DATA` to read from `DOCUMENTS_MANIFEST`.
+  - `/src/utils/portfolioLogic.ts` & `/src/utils/portfolioLogic.test.ts` — Added `sanitizeGalleryCertificates` and `validateDocumentManifestList` with unit tests.
+- **Lazy-Loaded PDF.js Viewer & Production Worker**
+  - `/package.json` — Installed `pdfjs-dist`.
+  - `/src/components/documents/PdfDocumentViewer.tsx` — Built lazy-loaded PDF.js viewer (`pdfjs-dist/build/pdf.worker.min.mjs?url`) supporting zoom (`75%–200%`), page prev/next controls, automatic thumbnail + direct PDF fallback on error.
+  - `/src/components/documents/CertificateLightbox.tsx` — Added lazy `PdfDocumentViewer` tab alongside instant thumbnail preview, zoom, verification link support, and PDF download/open buttons.
+  - `/src/sections/ResumeSection.tsx` — Replaced `<iframe>` resume PDF tab with lazy-loaded `PdfDocumentViewer`.
+- **CircularGallery, Distinctions, Internships & Scroll Choreography**
+  - `/src/components/ui/SafeImage.tsx` — Rejects raw `.pdf` URLs from `<img>`, retries `fallbackSrc` automatically, and renders an accessible PDF fallback card on load failure.
+  - `/src/components/react-bits/OglWebGLCircularStage.tsx` — Added OGL WebGL curved ring texture stage with non-PDF guard, natural aspect-ratio geometry scaling, `.jpg` fallback retry, and automatic failover to DOM gallery if WebGL/textures fail.
+  - `/src/components/react-bits/CircularGallery.tsx` — Wired `sanitizeGalleryCertificates`, eager thumbnail loading, `.jpg` fallback on every item, mobile `"All"` grid quick-switch, and optional `"WebGL Ring"` mode with failover.
+  - `/src/sections/CertificationsSection.tsx` — Removed GSAP `[data-choreo-item]` wrapper conflict around `CircularGallery`.
+  - `/src/sections/AchievementsSection.tsx` — Preserved `ElectricBorder`, `TiltedCard`, `ChromaGrid`, and `GlareHover` with explicit `min-h-[190px]` aspect frames, eager loading, `.jpg` fallback, and full Lightbox/PDF.js forwarding.
+  - `/src/sections/InternshipsSection.tsx` & `/src/utils/scrollChoreography.ts` — Added explicit card sizing/fallbacks and kept choreography opacity at `1`.
 
 ---
 
-## 3. Missing Assets
+## 3. Missing Documents
 
-- **Referenced Portfolio Assets (`ASSET_PATHS` in `src/data/portfolioData.ts`):** **0 missing files** (`26 / 26` present with exact case-sensitive match in both `public/assets/` and `dist/assets/`).
-- **Optional Future Assets (Not Uploaded):**
-  - Actual UI/hardware screenshots for the 3 featured projects (`Project 01: AI Virtual Chatbot`, `Project 02: Document-to-Excel AI Data Extraction System`, `Project 03: Automatic Traffic Light Control System`) were not included in the original uploads. Currently these use verified conceptual 3D exhibits and telemetry diagrams.
-  - If you want real screenshots displayed later, place them in:
-    - `public/assets/projects/chatbot-ui.webp`
-    - `public/assets/projects/doc-excel-extractor.webp`
-    - `public/assets/projects/traffic-control-hardware.webp`
-    and add `screenshotPath: '/assets/projects/<filename>.webp'` to the matching entries in `src/data/portfolioData.ts`.
+- **Supplied Certificates, Achievements & Resume:** **0 missing documents.** All supplied PDFs and generated `.webp` + `.jpg` first-page thumbnails are present under `public/assets/` and copied into `dist/assets/`.
+- **Optional Future Assets (Never Uploaded):**
+  - Actual project UI/hardware screenshots for Projects 01–03 (`ai-chatbot-openai`, `ai-document-assistant`, `smart-traffic-light`) remain unprovided and continue using conceptual 3D exhibits. If added later, place `.webp` images under `public/assets/projects/` and set `screenshotPath` in `src/data/portfolioData.ts`.
+  - `"Technical Workshops & College IEEE Participation"` (`ach-ieee-workshops`) has no separate certificate file supplied (text-only participation record from verified resume).
 
 ---
 
-## 4. Correct Production Asset Paths
+## 4. Required Production Asset Paths
 
-All static files live under `public/assets/` and are referenced in code using root-relative URLs (never `/public/...`):
+All public assets reside inside `public/assets/` and are referenced as root-relative URLs (never `/public/...`):
 
-### Photographs & Resume
-- `/assets/photos/shahid-portrait.webp`
-- `/assets/photos/shahid-portrait.jpeg` *(automatic portrait fallback)*
-- `/assets/resume/Mohammed_Shahid_A_Resume.pdf`
-- `/assets/resume/resume-preview-p1.webp`
-
-### Certificate Preview Images
-- `/assets/certificates/oci-ai-foundations.webp`
-- `/assets/certificates/oci-foundations.webp`
-- `/assets/certificates/cisco-cybersecurity.webp`
-- `/assets/certificates/cisco-cybersecurity-alt.webp`
-- `/assets/certificates/vlsi-strydo.webp`
-- `/assets/certificates/embedded-corizo-internship.webp`
-- `/assets/certificates/embedded-corizo-training.webp`
-- `/assets/certificates/cybersecurity-codsoft.webp`
-- `/assets/certificates/genai-oracle-adroit.webp`
-
-### Achievement Preview Images
-- `/assets/achievements/nm-ebpl.webp`
-- `/assets/achievements/nm-iiot.webp`
-
-### Certificate & Achievement PDFs
-- `/assets/certificates/pdfs/oci-ai-foundations.pdf`
-- `/assets/certificates/pdfs/oci-foundations.pdf`
-- `/assets/certificates/pdfs/cisco-cybersecurity.pdf`
-- `/assets/certificates/pdfs/cisco-cybersecurity-alt.pdf`
-- `/assets/certificates/pdfs/vlsi-strydo.pdf`
-- `/assets/certificates/pdfs/embedded-corizo-internship.pdf`
-- `/assets/certificates/pdfs/embedded-corizo-training.pdf`
-- `/assets/certificates/pdfs/cybersecurity-codsoft.pdf`
-- `/assets/certificates/pdfs/genai-oracle-adroit.pdf`
-- `/assets/certificates/pdfs/nm-ebpl.pdf`
-- `/assets/certificates/pdfs/nm-iiot.pdf`
+- **Profile Photograph (Unchanged):** `/assets/photos/shahid-portrait.webp`, `/assets/photos/shahid-portrait.jpeg`
+- **Resume:** `/assets/resume/Mohammed_Shahid_A_Resume.pdf`, `/assets/resume/resume-preview-p1.webp`, `/assets/resume/resume-preview-p1.jpg`
+- **Certificates (`public/assets/certificates/*.pdf`):**
+  - `/assets/certificates/oci-ai-foundations.pdf`
+  - `/assets/certificates/oci-foundations.pdf`
+  - `/assets/certificates/genai-oracle-adroit.pdf`
+  - `/assets/certificates/cisco-cybersecurity.pdf`
+  - `/assets/certificates/cisco-cybersecurity-alt.pdf`
+  - `/assets/certificates/cybersecurity-codsoft.pdf`
+  - `/assets/certificates/vlsi-strydo.pdf`
+  - `/assets/certificates/embedded-corizo-internship.pdf`
+  - `/assets/certificates/embedded-corizo-training.pdf`
+- **Certificate Thumbnails (`public/assets/certificates/thumbnails/*.webp` + `.jpg`):** Matching slug `.webp` & `.jpg` for all 9 certificates above.
+- **Achievements (`public/assets/achievements/*.pdf`):**
+  - `/assets/achievements/nm-ebpl.pdf`
+  - `/assets/achievements/nm-iiot.pdf`
+- **Achievement Thumbnails (`public/assets/achievements/thumbnails/*.webp` + `.jpg`):**
+  - `/assets/achievements/thumbnails/nm-ebpl.webp` (`.jpg` fallback)
+  - `/assets/achievements/thumbnails/nm-iiot.webp` (`.jpg` fallback)
 
 ---
 
-## 5. Build & Production Verification Results
+## 5. Production Build Results
 
-- **Production Build (`npm run build`):** Succeeded (`dist/` size: `9.9 MB`; `26 / 26` static asset files + 5 bundled JS/CSS assets + `index.html`, `robots.txt`, `sitemap.xml`; zero `aistudio/` raw files in `dist/`).
-- **Type Check (`npm run lint` / `tsc --noEmit`):** 0 errors.
-- **Unit Tests (`npx tsx --test src/utils/portfolioLogic.test.ts`):** 10 / 10 passing.
-- **Live Production Bundle Audit (`vite preview` + headless Chromium):**
-  - All 26 `/assets/*` image and PDF URLs returned HTTP `200` with valid non-HTML MIME types.
-  - Rendered `<img>` audit across Hero, Internships Card Swap, Achievements, Resume, and Credentials Grid: `17 / 17` loaded, `0` broken images, `0` console errors, `0` warnings.
+- **Production Build (`npm run build` / Vite):** Succeeded in `1.23s` (`dist/` total `14 MB`, including bundled `dist/assets/pdf.worker.min-CIqJB0yW.mjs` and lazy `PdfDocumentViewer` & `OglWebGLCircularStage` chunks).
+- **TypeScript (`npm run lint` / `tsc --noEmit`):** 0 errors.
+- **Unit Tests (`npx tsx --test src/utils/portfolioLogic.test.ts`):** 12 / 12 passed.
+- **Headless Chromium Production Preview (`vite preview`, Desktop `1440x900` + Mobile `390x844`):**
+  - CircularGallery (Circular Arc + Grid View), Distinctions (`#distinctions`), Certificate Lightbox + interactive PDF.js canvas (`Zoom` tested), and Mobile view rendered cleanly.
+  - DOM image audit: `15 / 15` active images loaded, `0` broken images.
+  - Asset HTTP audit: `38 / 38` production image and PDF URLs returned `200 OK` (non-HTML MIME types).
+  - Browser console: `0 Errors, 0 Warnings`.
 
 ---
 
 ## 6. Redeployment Instructions (Vercel)
 
-1. Confirm `public/assets/` is committed to your Git repository (and `private_originals/` remains ignored by `.gitignore`).
-2. Verify Vercel Project Settings (`Settings -> Build & Development Settings`):
+1. Push the updated `public/assets/`, `src/`, `package.json`, `vercel.json`, and `vite.config.ts` changes to your connected Git repository (ensure `private_originals/` remains ignored by `.gitignore`).
+2. Confirm Vercel Project Settings:
    - **Framework Preset:** Vite
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
-   - **Root Directory:** `./` (repo root containing `vercel.json`, `vite.config.ts`, and `public/`)
-3. Deploy via Git push or Vercel CLI:
+3. Trigger a fresh production deploy without stale build cache:
    ```bash
    npx vercel --prod --force
    ```
-4. After deployment, open DevTools -> Network in an incognito window and verify `/assets/photos/shahid-portrait.webp` and `/assets/certificates/oci-ai-foundations.webp` return HTTP `200` with `image/webp` Content-Type.
+4. After deployment, test `/assets/certificates/thumbnails/oci-ai-foundations.webp`, `/assets/achievements/thumbnails/nm-iiot.webp`, and the Lightbox **PDF Viewer** button in an incognito window to verify cached CDN assets and the PDF.js worker load cleanly.

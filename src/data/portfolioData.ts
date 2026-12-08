@@ -1,3 +1,9 @@
+import {
+  DOCUMENT_ASSET_PATHS,
+  DOCUMENTS_MANIFEST,
+  type DocumentKind,
+} from './documentsManifest';
+
 export interface SkillItem {
   id: string;
   name: string;
@@ -54,6 +60,7 @@ export interface InternshipItem {
   skillsLearned: string[];
   certificateId?: string;
   certificateImage: string;
+  certificateFallbackImage?: string;
   certificatePdf: string;
 }
 
@@ -64,8 +71,11 @@ export interface CertificateItem {
   category: 'Cloud & AI' | 'Cybersecurity' | 'Hardware & VLSI' | 'Skill Development';
   issuedDate: string;
   credentialCode?: string;
+  verificationUrl?: string;
+  documentType?: DocumentKind;
   description: string;
   previewImage: string;
+  fallbackImage?: string;
   pdfPath: string;
   aspectRatio: number;
 }
@@ -77,44 +87,15 @@ export interface AchievementItem {
   organization: string;
   date: string;
   description: string;
+  documentType?: DocumentKind;
   previewImage?: string;
+  fallbackImage?: string;
   pdfPath?: string;
+  credentialCode?: string;
+  verificationUrl?: string;
 }
 
-export const ASSET_PATHS = {
-  portrait: '/assets/photos/shahid-portrait.webp',
-  portraitFallback: '/assets/photos/shahid-portrait.jpeg',
-  resumePdf: '/assets/resume/Mohammed_Shahid_A_Resume.pdf',
-  resumePreviewP1: '/assets/resume/resume-preview-p1.webp',
-  certificates: {
-    ociAi: '/assets/certificates/oci-ai-foundations.webp',
-    ociFoundations: '/assets/certificates/oci-foundations.webp',
-    ciscoCyber: '/assets/certificates/cisco-cybersecurity.webp',
-    ciscoCyberAlt: '/assets/certificates/cisco-cybersecurity-alt.webp',
-    vlsiStrydo: '/assets/certificates/vlsi-strydo.webp',
-    corizoInternship: '/assets/certificates/embedded-corizo-internship.webp',
-    corizoTraining: '/assets/certificates/embedded-corizo-training.webp',
-    codsoftCyber: '/assets/certificates/cybersecurity-codsoft.webp',
-    genAiOracle: '/assets/certificates/genai-oracle-adroit.webp',
-  },
-  certificatePdfs: {
-    ociAi: '/assets/certificates/pdfs/oci-ai-foundations.pdf',
-    ociFoundations: '/assets/certificates/pdfs/oci-foundations.pdf',
-    ciscoCyber: '/assets/certificates/pdfs/cisco-cybersecurity.pdf',
-    ciscoCyberAlt: '/assets/certificates/pdfs/cisco-cybersecurity-alt.pdf',
-    vlsiStrydo: '/assets/certificates/pdfs/vlsi-strydo.pdf',
-    corizoInternship: '/assets/certificates/pdfs/embedded-corizo-internship.pdf',
-    corizoTraining: '/assets/certificates/pdfs/embedded-corizo-training.pdf',
-    codsoftCyber: '/assets/certificates/pdfs/cybersecurity-codsoft.pdf',
-    genAiOracle: '/assets/certificates/pdfs/genai-oracle-adroit.pdf',
-    nmEbpl: '/assets/certificates/pdfs/nm-ebpl.pdf',
-    nmIiot: '/assets/certificates/pdfs/nm-iiot.pdf',
-  },
-  achievements: {
-    nmEbpl: '/assets/achievements/nm-ebpl.webp',
-    nmIiot: '/assets/achievements/nm-iiot.webp',
-  },
-} as const;
+export const ASSET_PATHS = DOCUMENT_ASSET_PATHS;
 
 export const PROFILE_DATA = {
   brand: 'SHAHID / CHROME',
@@ -384,6 +365,7 @@ export const INTERNSHIPS_DATA: InternshipItem[] = [
       'Completed an online Generative AI internship conducted on behalf of Oracle under the Naan Mudhalvan initiative, facilitated by AdroIT Technologies.',
     skillsLearned: ['Generative AI Foundations', 'Prompt Design', 'OCI AI Concepts', 'Applied LLM Workflows'],
     certificateImage: ASSET_PATHS.certificates.genAiOracle,
+    certificateFallbackImage: ASSET_PATHS.certificates.genAiOracleFallback,
     certificatePdf: ASSET_PATHS.certificatePdfs.genAiOracle,
   },
   {
@@ -398,6 +380,7 @@ export const INTERNSHIPS_DATA: InternshipItem[] = [
     skillsLearned: ['VLSI Design Flow', 'RTL Design Basics', 'Digital Verification Concepts', 'Logic Architecture'],
     certificateId: '2026832',
     certificateImage: ASSET_PATHS.certificates.vlsiStrydo,
+    certificateFallbackImage: ASSET_PATHS.certificates.vlsiStrydoFallback,
     certificatePdf: ASSET_PATHS.certificatePdfs.vlsiStrydo,
   },
   {
@@ -412,6 +395,7 @@ export const INTERNSHIPS_DATA: InternshipItem[] = [
     skillsLearned: ['Microcontrollers', 'Embedded C / Firmware', 'Real-Time Interfacing', 'Hardware Prototyping'],
     certificateId: 'CRZ120546',
     certificateImage: ASSET_PATHS.certificates.corizoInternship,
+    certificateFallbackImage: ASSET_PATHS.certificates.corizoInternshipFallback,
     certificatePdf: ASSET_PATHS.certificatePdfs.corizoInternship,
   },
   {
@@ -426,173 +410,44 @@ export const INTERNSHIPS_DATA: InternshipItem[] = [
     skillsLearned: ['Cybersecurity Fundamentals', 'Network Security', 'Threat Analysis', 'Ethical Hacking Basics'],
     certificateId: '9a64b36',
     certificateImage: ASSET_PATHS.certificates.codsoftCyber,
+    certificateFallbackImage: ASSET_PATHS.certificates.codsoftCyberFallback,
     certificatePdf: ASSET_PATHS.certificatePdfs.codsoftCyber,
   },
 ];
 
-export const CERTIFICATES_DATA: CertificateItem[] = [
-  {
-    id: 'cert-oci-ai',
-    title: 'OCI 2025 Certified AI Foundations Associate',
-    issuer: 'Oracle University',
-    category: 'Cloud & AI',
-    issuedDate: 'May 03, 2025',
-    credentialCode: '101579492OCI25AICFA',
-    description:
-      'Oracle Corporation Certificate of Recognition for Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate.',
-    previewImage: ASSET_PATHS.certificates.ociAi,
-    pdfPath: ASSET_PATHS.certificatePdfs.ociAi,
-    aspectRatio: 1.29,
-  },
-  {
-    id: 'cert-oci-foundations',
-    title: 'OCI 2025 Certified Foundations Associate',
-    issuer: 'Oracle University',
-    category: 'Cloud & AI',
-    issuedDate: 'May 04, 2025',
-    credentialCode: '101579492OCI25FNDCFA',
-    description:
-      'Oracle Corporation Certificate of Recognition for Oracle Cloud Infrastructure 2025 Certified Foundations Associate.',
-    previewImage: ASSET_PATHS.certificates.ociFoundations,
-    pdfPath: ASSET_PATHS.certificatePdfs.ociFoundations,
-    aspectRatio: 1.29,
-  },
-  {
-    id: 'cert-genai-adroit',
-    title: 'Generative AI Internship Certificate',
-    issuer: 'Oracle University / AdroIT Technologies',
-    category: 'Cloud & AI',
-    issuedDate: 'May 2025',
-    description:
-      'Internship in Gen AI conducted online on behalf of Oracle under the Naan Mudhalvan initiative, facilitated by AdroIT Technologies.',
-    previewImage: ASSET_PATHS.certificates.genAiOracle,
-    pdfPath: ASSET_PATHS.certificatePdfs.genAiOracle,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-cisco-cyber',
-    title: 'Introduction to Cybersecurity',
-    issuer: 'Cisco Networking Academy',
-    category: 'Cybersecurity',
-    issuedDate: 'Aug 01, 2026',
-    credentialCode: '822f0718-eba7-409e-8f69-afca762a8cf2',
-    description:
-      'Student-level verified credential covering online safety, cyber threats, vulnerabilities, and organizational defense fundamentals.',
-    previewImage: ASSET_PATHS.certificates.ciscoCyber,
-    pdfPath: ASSET_PATHS.certificatePdfs.ciscoCyber,
-    aspectRatio: 1.29,
-  },
-  {
-    id: 'cert-codsoft-cyber',
-    title: 'Cyber Security Internship Completion',
-    issuer: 'CodSoft',
-    category: 'Cybersecurity',
-    issuedDate: 'Aug 01, 2026',
-    credentialCode: '9a64b36',
-    description:
-      '4-week virtual internship in Cyber Security covering threat analysis, network security, and ethical hacking basics.',
-    previewImage: ASSET_PATHS.certificates.codsoftCyber,
-    pdfPath: ASSET_PATHS.certificatePdfs.codsoftCyber,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-vlsi-strydo',
-    title: 'VLSI Internship Certificate',
-    issuer: 'Strydo Technologies Pvt. Ltd.',
-    category: 'Hardware & VLSI',
-    issuedDate: 'Jul 25, 2026',
-    credentialCode: '2026832',
-    description:
-      'Internship training in VLSI design flow, RTL design fundamentals, and digital verification.',
-    previewImage: ASSET_PATHS.certificates.vlsiStrydo,
-    pdfPath: ASSET_PATHS.certificatePdfs.vlsiStrydo,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-corizo-internship',
-    title: 'Embedded Systems Internship',
-    issuer: 'Corizo · IIT Bombay Mood Indigo',
-    category: 'Hardware & VLSI',
-    issuedDate: 'Sep 30, 2025',
-    credentialCode: 'CRZ120546',
-    description:
-      'Embedded Systems internship (06 Aug 2025 – 30 Sep 2025) focused on microcontrollers and real-time hardware applications.',
-    previewImage: ASSET_PATHS.certificates.corizoInternship,
-    pdfPath: ASSET_PATHS.certificatePdfs.corizoInternship,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-corizo-training',
-    title: 'Embedded Systems Training Certificate',
-    issuer: 'Corizo · IIT Bombay Mood Indigo',
-    category: 'Hardware & VLSI',
-    issuedDate: 'Sep 04, 2025',
-    description:
-      'Certificate of Training in Embedded Systems recognizing active participation and practical engineering execution.',
-    previewImage: ASSET_PATHS.certificates.corizoTraining,
-    pdfPath: ASSET_PATHS.certificatePdfs.corizoTraining,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-nm-iiot',
-    title: 'Industrial IoT & Industry 4.0',
-    issuer: 'Naan Mudhalvan · InGage',
-    category: 'Skill Development',
-    issuedDate: 'Nov 17, 2025',
-    description:
-      'Tamil Nadu Skill Development Corporation Certificate of Achievement for Industrial IoT and Industry 4.0.',
-    previewImage: ASSET_PATHS.achievements.nmIiot,
-    pdfPath: ASSET_PATHS.certificatePdfs.nmIiot,
-    aspectRatio: 1.41,
-  },
-  {
-    id: 'cert-nm-ebpl',
-    title: 'EBPL — Employability Based Project Learning',
-    issuer: 'Naan Mudhalvan · AdroIT Technologies',
-    category: 'Skill Development',
-    issuedDate: 'Oct 05, 2025',
-    description:
-      'Tamil Nadu Skill Development Corporation Certificate of Achievement for successful completion of EBPL.',
-    previewImage: ASSET_PATHS.achievements.nmEbpl,
-    pdfPath: ASSET_PATHS.certificatePdfs.nmEbpl,
-    aspectRatio: 1.41,
-  },
-];
+export const CERTIFICATES_DATA: CertificateItem[] = DOCUMENTS_MANIFEST.filter(
+  (doc) => doc.collection === 'certification'
+).map((doc) => ({
+  id: doc.id,
+  title: doc.title,
+  issuer: doc.issuingOrganization,
+  category: doc.category as CertificateItem['category'],
+  issuedDate: doc.issueDate ?? '',
+  credentialCode: doc.credentialCode,
+  verificationUrl: doc.verificationUrl,
+  documentType: doc.documentType,
+  description: doc.description,
+  previewImage: doc.thumbnailPath,
+  fallbackImage: doc.thumbnailFallbackPath,
+  pdfPath: doc.originalDocumentPath,
+  aspectRatio: doc.aspectRatio,
+}));
 
 export const ACHIEVEMENTS_DATA: AchievementItem[] = [
-  {
-    id: 'ach-nm-iiot',
-    title: 'Industrial IoT and Industry 4.0 — Certificate of Achievement',
-    type: 'Certificate of Achievement',
-    organization: 'Tamil Nadu Skill Development Corporation (Naan Mudhalvan) · InGage',
-    date: 'November 17, 2025',
-    description:
-      'Awarded Certificate of Achievement under the Government of Tamil Nadu Naan Mudhalvan Scheme for completing Industrial IoT and Industry 4.0.',
-    previewImage: ASSET_PATHS.achievements.nmIiot,
-    pdfPath: ASSET_PATHS.certificatePdfs.nmIiot,
-  },
-  {
-    id: 'ach-nm-ebpl',
-    title: 'EBPL — Certificate of Achievement',
-    type: 'Certificate of Achievement',
-    organization: 'Tamil Nadu Skill Development Corporation (Naan Mudhalvan) · AdroIT Technologies',
-    date: 'October 05, 2025',
-    description:
-      'Awarded Certificate of Achievement under the Naan Mudhalvan Scheme for completing Employability Based Project Learning (EBPL).',
-    previewImage: ASSET_PATHS.achievements.nmEbpl,
-    pdfPath: ASSET_PATHS.certificatePdfs.nmEbpl,
-  },
-  {
-    id: 'ach-oracle-dual',
-    title: 'Dual Oracle Cloud Infrastructure 2025 Associate Certifications',
-    type: 'Certification Recognition',
-    organization: 'Oracle University',
-    date: 'May 2025',
-    description:
-      'Earned both OCI 2025 Certified AI Foundations Associate and OCI 2025 Certified Foundations Associate recognitions in consecutive days.',
-    previewImage: ASSET_PATHS.certificates.ociAi,
-    pdfPath: ASSET_PATHS.certificatePdfs.ociAi,
-  },
+  ...DOCUMENTS_MANIFEST.filter((doc) => doc.collection === 'achievement').map((doc) => ({
+    id: doc.id,
+    title: doc.title,
+    type: doc.category as AchievementItem['type'],
+    organization: doc.issuingOrganization,
+    date: doc.issueDate ?? '',
+    description: doc.description,
+    documentType: doc.documentType,
+    previewImage: doc.thumbnailPath,
+    fallbackImage: doc.thumbnailFallbackPath,
+    pdfPath: doc.originalDocumentPath,
+    credentialCode: doc.credentialCode,
+    verificationUrl: doc.verificationUrl,
+  })),
   {
     id: 'ach-ieee-workshops',
     title: 'Technical Workshops & College IEEE Participation',

@@ -37,8 +37,10 @@ export const InternshipsSection: React.FC = () => {
         category: 'Hardware & VLSI',
         issuedDate: item.certificateDateNote,
         credentialCode: item.certificateId,
+        documentType: 'pdf',
         description: item.summary,
         previewImage: item.certificateImage,
+        fallbackImage: item.certificateFallbackImage,
         pdfPath: item.certificatePdf,
         aspectRatio: 1.41,
       });
@@ -119,13 +121,16 @@ export const InternshipsSection: React.FC = () => {
                 return (
                   <ElectricBorder>
                     <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:p-8">
-                      <div className="md:col-span-5 overflow-hidden rounded-xl border border-white/10 bg-[#121216] p-2">
+                      <div className="md:col-span-5 aspect-[1.4/1] min-h-[190px] overflow-hidden rounded-xl border border-white/10 bg-[#121216] p-2">
                         <SafeImage
                           src={item.certificateImage}
+                          fallbackSrc={item.certificateFallbackImage}
                           alt={`${item.role} certificate from ${item.organization}`}
                           fallbackHref={item.certificatePdf}
                           fallbackLabel={`${item.role} Certificate`}
                           loading="eager"
+                          width={1400}
+                          height={990}
                           className="h-full w-full object-contain"
                         />
                       </div>

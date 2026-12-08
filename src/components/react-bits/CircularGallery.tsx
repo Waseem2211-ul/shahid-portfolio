@@ -1,8 +1,19 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, Grid3X3, Disc } from 'lucide-react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  Disc,
+  Grid3X3,
+  Loader2,
+  Maximize2,
+} from 'lucide-react';
 import type { CertificateItem } from '../../data/portfolioData';
 import { useExperience } from '../../context/ExperienceContext';
+import { sanitizeGalleryCertificates } from '../../utils/portfolioLogic';
 import { SafeImage } from '../ui/SafeImage';
+
+const LazyOglWebGLCircularStage = React.lazy(() => import('./OglWebGLCircularStage'));
 
 interface CircularGalleryProps {
   items: CertificateItem[];
@@ -11,16 +22,19 @@ interface CircularGalleryProps {
 
 /**
  * CircularGallery — Inspired by React Bits CircularGallery.
- * Supports curved arc presentation, drag/wheel/touch/keyboard navigation,
- * previous/next controls, smooth snapping, viewport suspension, and a clean Grid fallback.
+ * Supports curved 3D arc presentation, Grid View, optional OGL WebGL 3D ring
+ * with automatic fallback on texture/WebGL failure, drag/wheel/touch/keyboard navigation,
+ * and PDF-guarded thumbnail resolution.
  */
 export const CircularGallery: React.FC<CircularGalleryProps> = ({
   items,
   onSelect,
 }) => {
-  const { prefersReducedMotion, graphics } = useExperience();
+  const { prefersReducedMotion, graphics, isSoftwareGl } = useExperience();
+  const safeItems = useMemo(() => sanitizeGalleryCertificates(items), [items]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [viewMode, setViewMode] = useState<'circular' | 'grid'>('circular');
+  const [viewMode, setViewMode] = useState<'circular' | 'webgl' | 'grid'>('circular');
+  const [webglDisabledReason, setWebglDisabledReason] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const dragState = useRef<{ active: boolean; startX: number; moved: boolean }>({
     active: false,
@@ -28,19 +42,27 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
     moved: false,
   });
 
-  const safeIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
+  const safeIndex =
+    safeItems.length > 0 ? Math.min(activeIndex, safeItems.length - 1) : 0;
 
   const goPrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + items.length) % Math.max(1, items.length));
-  }, [items.length]);
+    setActiveIndex(
+      (prev) => (prev - 1 + Math.max(1, safeItems.length)) % Math.max(1, safeItems.length)
+    );
+  }, [safeItems.length]);
 
   const goNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % Math.max(1, items.length));
-  }, [items.length]);
+    setActiveIndex((prev) => (prev + 1) % Math.max(1, safeItems.length));
+  }, [safeItems.length]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [items.length]);
+  }, [safeItems.length]);
+
+  const handleWebGLFailure = useCallback((reason: string) => {
+    setWebglDisabledReason(reason);
+    setViewMode('circular');
+  }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     dragState.current = { active: true, startX: e.clientX, moved: false };
@@ -71,7 +93,7 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
     }
   };
 
-  if (items.length === 0) {
+  if (safeItems.length === 0) {
     return (
       <div className="rounded-2xl border border-white/10 bg-[#0A0A0C] p-10 text-center text-sm text-[#C4C8D0]">
         No credentials match the selected category.
@@ -83,7 +105,7 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
     <div className="w-full space-y-6">
       {/* Mode & Navigation Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setViewMode('circular')}
@@ -108,12 +130,29 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
             <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
             Grid View
           </button>
+          {!prefersReducedMotion &&
+            graphics.quality !== 'minimal' &&
+            !isSoftwareGl &&
+            !webglDisabledReason && (
+              <button
+                type="button"
+                onClick={() => setViewMode('webgl')}
+                className={`hidden md:inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === 'webgl'
+                    ? 'bg-white text-[#030303]'
+                    : 'border border-white/15 bg-[#0A0A0C] text-[#C4C8D0] hover:text-white'
+                }`}
+              >
+                <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                WebGL Ring
+              </button>
+            )}
         </div>
 
-        {viewMode === 'circular' && (
+        {(viewMode === 'circular' || viewMode === 'webgl') && (
           <div className="flex items-center gap-3">
             <span className="font-mono-label text-xs text-[#C4C8D0] tabular-nums">
-              {String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+              {String(safeIndex + 1).padStart(2, '0')} / {String(safeItems.length).padStart(2, '0')}
             </span>
             <button
               type="button"
@@ -135,22 +174,45 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
         )}
       </div>
 
-      {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((cert) => (
+      {viewMode === 'webgl' ? (
+        <Suspense
+          fallback={
+            <div className="flex h-[360px] flex-col items-center justify-center gap-3 rounded-3xl border border-white/10 bg-[#070709]">
+              <Loader2 className="h-5 w-5 animate-spin text-[#9B7BDF]" aria-hidden="true" />
+              <span className="text-xs text-[#C4C8D0]">Initializing WebGL Gallery...</span>
+            </div>
+          }
+        >
+          <LazyOglWebGLCircularStage
+            items={safeItems}
+            activeIndex={safeIndex}
+            onActiveChange={setActiveIndex}
+            onSelect={onSelect}
+            onWebGLFailure={handleWebGLFailure}
+          />
+        </Suspense>
+      ) : viewMode === 'grid' ? (
+        <div
+          data-testid="credentials-grid-view"
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {safeItems.map((cert) => (
             <button
               key={cert.id}
               type="button"
               onClick={() => onSelect(cert)}
               className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0A0A0C] text-left transition-colors hover:border-[#9B7BDF]/60"
             >
-              <div className="aspect-[1.4/1] w-full overflow-hidden bg-[#111116] p-3">
+              <div className="relative aspect-[1.4/1] w-full overflow-hidden bg-[#111116] p-3">
                 <SafeImage
-                  src={cert.previewImage}
+                  src={cert.resolvedThumbnail}
+                  fallbackSrc={cert.fallbackImage}
                   alt={`${cert.title} certificate from ${cert.issuer}`}
                   fallbackHref={cert.pdfPath}
                   fallbackLabel={cert.title}
-                  loading="lazy"
+                  loading="eager"
+                  width={1400}
+                  height={Math.round(1400 / Math.max(1, cert.aspectRatio))}
                   className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </div>
@@ -174,6 +236,7 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
       ) : (
         <div
           tabIndex={0}
+          data-testid="circular-gallery-stage"
           onKeyDown={handleKeyDown}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -184,21 +247,21 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
         >
           {/* Edge fades matching circular gallery fadeEdges: 0.12 */}
           <div
-            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-12 bg-gradient-to-r from-[#070709] to-transparent md:w-24"
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-10 bg-gradient-to-r from-[#070709] to-transparent md:w-24"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-12 bg-gradient-to-l from-[#070709] to-transparent md:w-24"
+            className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-gradient-to-l from-[#070709] to-transparent md:w-24"
             aria-hidden="true"
           />
 
           {/* Curved 3D Arc Stage */}
           <div className="relative mx-auto flex h-[340px] max-w-5xl items-center justify-center sm:h-[400px] md:h-[440px]">
-            {items.map((cert, idx) => {
+            {safeItems.map((cert, idx) => {
               let offset = idx - safeIndex;
-              if (items.length > 3) {
-                if (offset > items.length / 2) offset -= items.length;
-                if (offset < -items.length / 2) offset += items.length;
+              if (safeItems.length > 3) {
+                if (offset > safeItems.length / 2) offset -= safeItems.length;
+                if (offset < -safeItems.length / 2) offset += safeItems.length;
               }
               const absOffset = Math.abs(offset);
               if (absOffset > 2) return null;
@@ -214,7 +277,7 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
               return (
                 <div
                   key={cert.id}
-                  className="absolute w-[290px] sm:w-[370px] md:w-[440px]"
+                  className="absolute w-[270px] sm:w-[370px] md:w-[440px]"
                   style={{
                     zIndex: 10 - absOffset,
                     opacity,
@@ -240,13 +303,16 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
                         : 'border-white/15 hover:border-white/30'
                     }`}
                   >
-                    <div className="aspect-[1.4/1] w-full overflow-hidden rounded-xl bg-[#14141A] p-2">
+                    <div className="relative aspect-[1.4/1] w-full overflow-hidden rounded-xl bg-[#14141A] p-2">
                       <SafeImage
-                        src={cert.previewImage}
+                        src={cert.resolvedThumbnail}
+                        fallbackSrc={cert.fallbackImage}
                         alt={`${cert.title} — ${cert.issuer}`}
                         fallbackHref={cert.pdfPath}
                         fallbackLabel={cert.title}
                         loading="eager"
+                        width={1400}
+                        height={Math.round(1400 / Math.max(1, cert.aspectRatio))}
                         draggable={false}
                         className="h-full w-full object-contain"
                       />
@@ -275,17 +341,28 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
             <p className="text-xs text-[#8E94A0]">
               Drag horizontally, use arrow keys, or click a credential to inspect full document
             </p>
-            <button
-              type="button"
-              onClick={() => onSelect(items[safeIndex])}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition-colors hover:border-[#9B7BDF] hover:bg-white/15"
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-              View Certificate
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => onSelect(safeItems[safeIndex])}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition-colors hover:border-[#9B7BDF] hover:bg-white/15"
+              >
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                View Certificate
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0A0A0C] px-4 py-2 text-xs font-medium text-[#C4C8D0] transition-colors hover:text-white md:hidden"
+              >
+                <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
+                All ({safeItems.length})
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 };
+
