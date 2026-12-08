@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, ExternalLink, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useExperience } from '../../context/ExperienceContext';
+import { SafeImage } from '../ui/SafeImage';
 
 export const CertificateLightbox: React.FC = () => {
   const { lightboxCert, setLightboxCert } = useExperience();
@@ -90,10 +91,12 @@ export const CertificateLightbox: React.FC = () => {
         {/* Document Stage */}
         <div className="flex-1 overflow-auto bg-[#050507] p-6">
           <div className="mx-auto flex min-h-full items-center justify-center">
-            <img
+            <SafeImage
               src={lightboxCert.previewImage}
               alt={`${lightboxCert.title} issued by ${lightboxCert.issuer}`}
-              referrerPolicy="no-referrer"
+              fallbackHref={lightboxCert.pdfPath}
+              fallbackLabel={`Preview unavailable for ${lightboxCert.title}`}
+              loading="eager"
               className="max-w-full rounded-xl border border-white/10 shadow-2xl transition-transform duration-200 origin-center"
               style={{ transform: `scale(${zoom})` }}
             />

@@ -12,6 +12,7 @@ import {
   SpotlightCard,
 } from '../components/ui/InteractiveCards';
 import { DecryptedText } from '../components/animations/TypographyEffects';
+import { SafeImage } from '../components/ui/SafeImage';
 import { useSectionChoreography } from '../utils/scrollChoreography';
 
 export const InternshipsSection: React.FC = () => {
@@ -119,11 +120,12 @@ export const InternshipsSection: React.FC = () => {
                   <ElectricBorder>
                     <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:p-8">
                       <div className="md:col-span-5 overflow-hidden rounded-xl border border-white/10 bg-[#121216] p-2">
-                        <img
+                        <SafeImage
                           src={item.certificateImage}
                           alt={`${item.role} certificate from ${item.organization}`}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
+                          fallbackHref={item.certificatePdf}
+                          fallbackLabel={`${item.role} Certificate`}
+                          loading="eager"
                           className="h-full w-full object-contain"
                         />
                       </div>

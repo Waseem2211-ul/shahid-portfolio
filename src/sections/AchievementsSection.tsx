@@ -4,6 +4,7 @@ import { ACHIEVEMENTS_DATA, type AchievementItem } from '../data/portfolioData';
 import { useExperience } from '../context/ExperienceContext';
 import { ChromaGrid, GlareHover, TiltedCard } from '../components/ui/InteractiveCards';
 import { CountUp, DecryptedText } from '../components/animations/TypographyEffects';
+import { SafeImage } from '../components/ui/SafeImage';
 import { useSectionChoreography } from '../utils/scrollChoreography';
 
 export const AchievementsSection: React.FC = () => {
@@ -94,11 +95,12 @@ export const AchievementsSection: React.FC = () => {
                       {ach.previewImage ? (
                         <div className="space-y-3">
                           <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#121216] p-2">
-                            <img
+                            <SafeImage
                               src={ach.previewImage}
                               alt={`${ach.title} — ${ach.organization}`}
-                              loading="lazy"
-                              referrerPolicy="no-referrer"
+                              fallbackHref={ach.pdfPath}
+                              fallbackLabel={ach.title}
+                              loading="eager"
                               className="h-full w-full object-contain"
                             />
                           </div>

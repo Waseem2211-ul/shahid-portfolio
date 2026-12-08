@@ -11,9 +11,19 @@ function ensureRegistered() {
   }
 }
 
+let assetRefreshBound = false;
+function bindAssetRefresh() {
+  if (assetRefreshBound || typeof window === 'undefined') return;
+  assetRefreshBound = true;
+  window.addEventListener('portfolio-asset-layout', () => {
+    ensureRegistered();
+    ScrollTrigger.refresh();
+  });
+}
+
 /**
- * Coordinates GSAP ScrollTrigger staggered entrances, bidirectional upward-scroll
- * reversal, and subtle vertical parallax without scroll-jacking native scrolling.
+ * Coordinates GSAP ScrollTrigger staggered entrances and subtle vertical parallax
+ * without scroll-jacking native scrolling or hiding async-loaded images.
  */
 export function useSectionChoreography(
   sectionRef: React.RefObject<HTMLElement | null>,
@@ -28,8 +38,9 @@ export function useSectionChoreography(
     }
 
     ensureRegistered();
+    bindAssetRefresh();
 
-    const yOffset = (opts?.yOffset ?? 24) * (0.35 + graphics.animationIntensity * 0.65);
+    const yOffset = (opts?.yOffset ?? 22) * (0.35 + graphics.animationIntensity * 0.65);
     const staggerAmount = opts?.stagger ?? 0.06;
 
     const ctx = gsap.context(() => {
@@ -50,19 +61,19 @@ export function useSectionChoreography(
         } else {
           gsap.fromTo(
             targets,
-            { y: yOffset, opacity: 0.15 },
+            { y: yOffset, opacity: 0.85 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.62,
+              duration: 0.56,
               stagger: staggerAmount,
               ease: 'power3.out',
               clearProps: 'transform,opacity',
               scrollTrigger: {
                 trigger: el,
-                start: 'top 90%',
-                end: 'bottom 10%',
-                toggleActions: 'play none none reverse',
+                start: 'top 92%',
+                end: 'bottom top',
+                toggleActions: 'play none none none',
               },
             }
           );

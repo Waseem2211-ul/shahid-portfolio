@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ASSET_PATHS, PROFILE_DATA } from '../../data/portfolioData';
 import { useExperience } from '../../context/ExperienceContext';
+import { SafeImage } from '../ui/SafeImage';
 
 /**
  * ReflectiveCard — Inspired by React Bits ReflectiveCard.
@@ -84,10 +85,12 @@ export const ReflectiveCard: React.FC = () => {
 
           {/* Portrait frame (Real supplied photo, grayscale chrome grading on hover-free crisp framing) */}
           <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-2xl border border-white/15 bg-[#050507]">
-            <img
+            <SafeImage
               src={ASSET_PATHS.portrait}
+              fallbackSrc={ASSET_PATHS.portraitFallback}
               alt="Portrait of Mohammed Shahid A, Electronics and Communication Engineering Student"
-              referrerPolicy="no-referrer"
+              fallbackLabel="Portrait of Mohammed Shahid A"
+              loading="eager"
               className="h-full w-full object-cover object-top grayscale-[35%] contrast-[1.06] transition-all duration-500 hover:grayscale-0"
             />
             <div

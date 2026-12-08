@@ -13,6 +13,7 @@ import { GlassSurface } from '../components/react-bits/GlassSurface';
 import { StarBorder } from '../components/react-bits/StarBorder';
 import { DecryptedText } from '../components/animations/TypographyEffects';
 import { AnimatedMetallicPattern } from '../components/effects/ChromeAtmosphere';
+import { SafeImage } from '../components/ui/SafeImage';
 import { useSectionChoreography } from '../utils/scrollChoreography';
 
 export const ResumeSection: React.FC = () => {
@@ -187,11 +188,12 @@ export const ResumeSection: React.FC = () => {
             >
               {viewerMode === 'image' ? (
                 <div className="mx-auto flex justify-center">
-                  <img
+                  <SafeImage
                     src={ASSET_PATHS.resumePreviewP1}
                     alt={`Resume of ${PROFILE_DATA.fullName}`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
+                    fallbackHref={ASSET_PATHS.resumePdf}
+                    fallbackLabel="Resume preview unavailable — open PDF below"
+                    loading="eager"
                     className="w-full max-w-[760px] rounded-lg shadow-2xl transition-transform duration-200 origin-top"
                     style={{ transform: `scale(${zoom})` }}
                   />

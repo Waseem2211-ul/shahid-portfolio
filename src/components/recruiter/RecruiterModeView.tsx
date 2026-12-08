@@ -21,6 +21,7 @@ import {
 } from '../../data/portfolioData';
 import { useExperience } from '../../context/ExperienceContext';
 import { getVerifiedStats } from '../../utils/portfolioLogic';
+import { SafeImage } from '../ui/SafeImage';
 
 /**
  * RecruiterModeView — High-contrast black, obsidian, platinum & silver fast-scan mode.
@@ -117,9 +118,12 @@ export const RecruiterModeView: React.FC = () => {
 
           <div className="md:col-span-4 flex flex-col items-start md:items-end gap-4">
             <div className="w-44 overflow-hidden rounded-2xl border border-white/15 bg-[#0A0A0C]">
-              <img
+              <SafeImage
                 src={ASSET_PATHS.portrait}
+                fallbackSrc={ASSET_PATHS.portraitFallback}
                 alt="Portrait of Mohammed Shahid A"
+                fallbackLabel="Portrait of Mohammed Shahid A"
+                loading="eager"
                 className="aspect-[4/5] w-full object-cover object-top"
               />
             </div>

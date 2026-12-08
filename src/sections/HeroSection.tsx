@@ -11,6 +11,7 @@ import {
   TextPressure,
 } from '../components/animations/TypographyEffects';
 import { MagnetButton } from '../components/ui/InteractiveCards';
+import { SafeImage } from '../components/ui/SafeImage';
 import { AuroraBackdrop, LightRays } from '../components/effects/ChromeAtmosphere';
 import { useSectionChoreography } from '../utils/scrollChoreography';
 
@@ -152,10 +153,12 @@ export const HeroSection: React.FC = () => {
               {/* Architectural Liquid Chrome Portrait Frame */}
               <div className="relative overflow-hidden rounded-[28px] border border-white/25 bg-[#09090C] p-2.5 shadow-[0_32px_90px_rgba(0,0,0,0.82)]">
                 <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-[#121216]">
-                  <img
+                  <SafeImage
                     src={ASSET_PATHS.portrait}
+                    fallbackSrc={ASSET_PATHS.portraitFallback}
                     alt="Mohammed Shahid A — Final-Year B.E. Electronics and Communication Engineering Student"
-                    referrerPolicy="no-referrer"
+                    fallbackLabel="Portrait of Mohammed Shahid A"
+                    loading="eager"
                     className="h-full w-full object-cover object-top"
                   />
                   <div

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Maximize2, Grid3X3, Disc } from 'lucide-react';
 import type { CertificateItem } from '../../data/portfolioData';
 import { useExperience } from '../../context/ExperienceContext';
+import { SafeImage } from '../ui/SafeImage';
 
 interface CircularGalleryProps {
   items: CertificateItem[];
@@ -144,11 +145,12 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
               className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0A0A0C] text-left transition-colors hover:border-[#9B7BDF]/60"
             >
               <div className="aspect-[1.4/1] w-full overflow-hidden bg-[#111116] p-3">
-                <img
+                <SafeImage
                   src={cert.previewImage}
                   alt={`${cert.title} certificate from ${cert.issuer}`}
+                  fallbackHref={cert.pdfPath}
+                  fallbackLabel={cert.title}
                   loading="lazy"
-                  referrerPolicy="no-referrer"
                   className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </div>
@@ -239,12 +241,13 @@ export const CircularGallery: React.FC<CircularGalleryProps> = ({
                     }`}
                   >
                     <div className="aspect-[1.4/1] w-full overflow-hidden rounded-xl bg-[#14141A] p-2">
-                      <img
+                      <SafeImage
                         src={cert.previewImage}
                         alt={`${cert.title} — ${cert.issuer}`}
-                        loading="lazy"
+                        fallbackHref={cert.pdfPath}
+                        fallbackLabel={cert.title}
+                        loading="eager"
                         draggable={false}
-                        referrerPolicy="no-referrer"
                         className="h-full w-full object-contain"
                       />
                     </div>
